@@ -22,6 +22,31 @@ const defaultGenerateReport = 'detailed'
 const isReportDisabled = (value) => value === false || value === 'false' || value === 'none'
 
 
+const runAxeWithRetries = (win, context, axeOptions, includedImpacts, remainingRetries, interval) => new Cypress.Promise((resolve, reject) => {
+    win.axe.run(context || win.document, axeOptions, (error, results) => {
+        if (error) {
+            reject(error)
+            return
+        }
+
+        const violations = includedImpacts.length > 0
+            ? results.violations.filter(({ impact }) => includedImpacts.includes(impact))
+            : results.violations
+
+        if (violations.length > 0 && remainingRetries > 0) {
+            setTimeout(() => {
+                runAxeWithRetries(win, context, axeOptions, includedImpacts, remainingRetries - 1, interval)
+                    .then(resolve)
+                    .catch(reject)
+            }, interval)
+            return
+        }
+
+        resolve(violations)
+    })
+})
+
+
 const injectAxe = () => {
     cy.readFile('node_modules/axe-core/axe.min.js').then(source =>
         cy.window({ log: false }).then(win => {
@@ -49,29 +74,7 @@ const checkA11y = (context, options = {}, violationCallback, skipFailures = fals
     }
 
     cy.window({ log: false }).then((win) => {
-        const run = (remainingRetries) => new Cypress.Promise((resolve, reject) => {
-            win.axe.run(context || win.document, axeOptions, (error, results) => {
-                if (error) {
-                    reject(error)
-                    return
-                }
-
-                const violations = includedImpacts.length > 0
-                    ? results.violations.filter(({ impact }) => includedImpacts.includes(impact))
-                    : results.violations
-
-                if (violations.length > 0 && remainingRetries > 0) {
-                    setTimeout(() => {
-                        run(remainingRetries - 1).then(resolve).catch(reject)
-                    }, interval)
-                    return
-                }
-
-                resolve(violations)
-            })
-        })
-
-        return run(retries)
+        return runAxeWithRetries(win, context, axeOptions, includedImpacts, retries, interval)
     }).then((violations) => {
         if (violationCallback) violationCallback(violations)
 
