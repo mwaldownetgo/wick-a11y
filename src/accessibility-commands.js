@@ -71,13 +71,35 @@ const checkA11y = (context, options = {}, violationCallback, skipFailures = fals
             })
         })
 
-        return run(retries).then((violations) => {
-            if (violationCallback) violationCallback(violations)
+        return run(retries)
+    }).then((violations) => {
+        if (violationCallback) violationCallback(violations)
 
-            if (!skipFailures && violations.length > 0) {
-                throw new Error(`${violations.length} accessibility violation(s) found`)
-            }
+        violations.forEach((violation) => {
+            const selectors = violation.nodes
+                .reduce((acc, node) => acc.concat(node.target), [])
+                .join(', ')
+
+            Cypress.log({
+                $el: Cypress.$(selectors),
+                name: 'a11y error!',
+                consoleProps: () => violation,
+                message: `${violation.id} on ${violation.nodes.length} Node${violation.nodes.length === 1 ? '' : 's'}`,
+            })
         })
+
+        return cy.wrap(violations, { log: false })
+    }).then((violations) => {
+        if (!skipFailures && violations.length > 0) {
+            throw new Error(`${violations.length} accessibility violation(s) found`)
+        }
+
+        if (skipFailures && violations.length > 0) {
+            Cypress.log({
+                name: 'a11y violation summary',
+                message: `${violations.length} accessibility violation${violations.length === 1 ? '' : 's'} ${violations.length === 1 ? 'was' : 'were'} detected`,
+            })
+        }
     })
 }
 
