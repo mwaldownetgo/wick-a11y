@@ -77,10 +77,7 @@ describe('axe-core and Cypress compatibility', () => {
     it('generates a basic HTML report', () => {
         const reportTitle = 'generates a basic HTML report'
         const reportFolder = 'cypress/accessibility/axe-core-compatibility'
-        const fileDate = new Date().toLocaleString({ timezone: 'short' }).replace(/\//g, '-').replace(/:/g, '_').replace(/,/g, '')
-        const testName = Cypress._.last(Cypress.currentTest.titlePath)
-        const reportId = `Accessibility Report --- ${Cypress.spec.name} --- ${testName} (${fileDate})`
-            .replace(/\/|\\|\?|\:|\*|"|\<|\>|\|/g, '_')
+        const generatedAfter = Date.now()
 
         setAccessibilityTestPage()
         Cypress.config('accessibilityFolder', reportFolder)
@@ -91,7 +88,7 @@ describe('axe-core and Cypress compatibility', () => {
             runOnly: ['wcag2a']
         })
 
-        cy.readFile(`${reportFolder}/${reportId}/Accessibility Report.html`)
+        cy.task('readLatestAccessibilityReport', { folderPath: reportFolder, generatedAfter })
             .should('include', '<!DOCTYPE html>')
             .and('include', reportTitle)
     })
