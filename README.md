@@ -116,6 +116,7 @@ npm install wick-a11y --save-dev
 
 - Use wick-a11y *v*4.0.0 or greater
 - Use of `cy.env` and `Cypress.expose` (https://docs.cypress.io/app/references/migration-guide#Migrating-away-from-Cypressenv)
+- Cypress v16 requires Node.js 22, 24, or 26 and later. This project is tested with Node.js 24, Cypress 16.5.0, and axe-core 4.14.1.
 
 For the v3-to-v4 upgrade steps—including how to handle an existing `cypress-axe` dependency—see [Migration from v3 to v4](#migration-from-v3-to-v4). The required `injectAxe`, `configureAxe`, and `checkA11y` commands are provided by wick-a11y and are backed directly by `axe-core`.
 
